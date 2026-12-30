@@ -166,6 +166,10 @@ Use one alert recipient. For Discord-only alerts set `ALERT_WEBHOOK_URL` instead
 
 Look for `delivery-<market>-<YYYY-MM-DD>-sent`, then the corresponding `-attempt` and any `-late-*` receipts. A successful receipt ends the check. Active work gets time to finish. Missing receipts plus proof of a pre-delivery failure may authorize one backup. Ambiguous delivery, incomplete job metadata and expired matching markers block automatic resends. Check the provider log before intervening. A weekly `recover_run_id` applies only to a verified failed upload with SMTP skipped, on a new undated manual run. Never erase an attempt to force a retry.
 
+## Acknowledgments
+
+Special thanks to **OpenAI’s ChatGPT** and **Google’s Gemini** for their outstanding and indispensable contributions to FirstTape.
+
 ## Data licensing and investment disclaimer
 
 The offline generator uses [PyMuPDF](https://github.com/pymupdf/PyMuPDF#license-and-copyright) for PDF checks and thumbnails. Its licensing terms are separate from FirstTape’s MIT license. The samples embed subsets of [DejaVu Sans](https://dejavu-fonts.github.io/License.html) and [Noto Sans](https://github.com/notofonts/noto-cjk/blob/main/Sans/LICENSE). Review the applicable terms before bundling tools or fonts with your distribution.

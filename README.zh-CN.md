@@ -168,6 +168,10 @@ npx --no-install wrangler deploy --var "GITHUB_REPOSITORY:$env:GITHUB_REPOSITORY
 
 人工干预前请先核对服务商投递记录。周报的 `recover_run_id` 仅适用于已核对的预留上传失败且 SMTP 步骤明确跳过的情况，须新建不带日期的手动正式运行。切勿删除回执来强行解锁。
 
+## 致谢
+
+FirstTape 的开发离不开 **OpenAI ChatGPT** 和 **Google Gemini**，衷心感谢它们为本项目作出的卓越贡献。
+
 ## 数据授权与投资免责声明
 
 离线生成器使用 [PyMuPDF](https://github.com/pymupdf/PyMuPDF#license-and-copyright) 核验 PDF 并生成预览图，该工具另有许可条款。样刊内嵌了 [DejaVu Sans](https://dejavu-fonts.github.io/License.html) 与 [Noto Sans](https://github.com/notofonts/noto-cjk/blob/main/Sans/LICENSE) 字体子集。打包分发工具或字体前，请单独核对相应许可。
