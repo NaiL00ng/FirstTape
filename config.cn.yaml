@@ -1,0 +1,72 @@
+market: cn
+CN_BRIEF_LANGUAGE: 'Mandarin'
+brief_title: 每日一手投研早报（A股）
+state_file: state/seen_urls_cn.json
+schedule_timezone: Asia/Shanghai
+lookback_hours: 26
+monday_lookback_hours: 74
+retention_days: 14
+timeout_seconds: 20
+user_agent: 'Mozilla/5.0 (compatible; FirstTape/1.0)'
+hn: {enabled: false}
+
+keywords:
+  allow: [业绩, 業績, 股份回购, 股份購回, 资本开支, 并购, 收购, 融资, 分红, 立案, 处罚, 中期票据, 社融, CPI, PPI, PMI]
+  exclude: []
+
+cn_macro:
+  fdr_url: https://www.chinamoney.com.cn/r/cms/www/chinamoney/data/currency/fdr.json
+  fdr_history_url: https://www.chinamoney.com.cn/ags/ms/cm-u-bk-currency/FrrHis
+  ccpr_url: https://www.chinamoney.com.cn/r/cms/www/chinamoney/data/fx/ccpr.json
+  ccpr_history_url: https://www.chinamoney.com.cn/ags/ms/cm-u-bk-ccpr/CcprHisNew
+  cgb_url: https://www.chinamoney.com.cn/ags/ms/cm-u-bk-currency/ClsYldCurvHis
+  omo_url: https://www.pbc.gov.cn/zhengcehuobisi/125207/125213/125431/125475/index.html
+
+disclosures:
+  cninfo:
+    url: https://www.cninfo.com.cn/new/hisAnnouncement/query
+    # 官方沪深标识表 https://www.cninfo.com.cn/new/data/szse_stock.json
+    # Example watchlist — replace with your own issuers and verified identifiers.
+    companies:
+      - {code: '688981', name: 中芯国际, exchange: sse, org_id: 'gshk0000981'}
+      - {code: '600519', name: 贵州茅台, exchange: sse, org_id: 'gssh0600519'}
+      - {code: '600900', name: 长江电力, exchange: sse, org_id: 'gssh0600900'}
+      - {code: '600036', name: 招商银行, exchange: sse, org_id: 'gssh0600036'}
+      - {code: '300308', name: 中际旭创, exchange: szse, org_id: '9900022016'}
+      - {code: '002371', name: 北方华创, exchange: szse, org_id: '9900006137'}
+      - {code: '300750', name: 宁德时代, exchange: szse, org_id: 'GD165627'}
+      - {code: '002594', name: 比亚迪, exchange: szse, org_id: 'gshk0001211'}
+  hkex:
+    url: https://www1.hkexnews.hk/search/titleSearchServlet.do
+    # 官方证券列表 https://www1.hkexnews.hk/ncms/script/eds/activestock_sehk_c.json
+    # Example watchlist — replace with your own issuers and verified identifiers.
+    companies:
+      - {code: '00700', name: 腾讯控股, stock_id: '7609'}
+      - {code: '09988', name: 阿里巴巴-W, stock_id: '1000015694'}
+      - {code: '03690', name: 美团-W, stock_id: '198419'}
+      - {code: '02513', name: 智谱, stock_id: '1000286748'}
+      - {code: '09992', name: 泡泡玛特, stock_id: '1000068054'}
+
+cn_official:
+  - {kind: pbc, name: 中国人民银行新闻, priority: 80, url: 'https://www.pbc.gov.cn/goutongjiaoliu/113456/113469/index.html'}
+  - {kind: csrc, name: 中国证监会要闻, priority: 80, url: 'https://www.csrc.gov.cn/searchList/a1a078ee0bc54721ab6b148884c784a8?_isAgg=true&_isJson=true&_pageSize=10&_template=index&_rangeTimeGte=&_channelName=&page=1'}
+  - {kind: nbs, name: 国家统计局最新发布, priority: 80, url: 'https://www.stats.gov.cn/sj/zxfb/'}
+rss:
+  feeds:
+    - {group: independent, name: Brad Setser (CFR Follow the Money), kind: cfr, priority: 40, url: 'https://www.cfr.org/blogs/follow-the-money'}
+    - {group: independent, name: Pekingnology, kind: rss, priority: 40, url: 'https://www.pekingnology.com/feed'}
+
+# 广域候选池，编辑层级由市场影响决定。标牌与解析器由来源标识决定。
+broad:
+  mofcom: 'https://www.mofcom.gov.cn/xwfb/index.html'
+  ndrc: 'https://www.ndrc.gov.cn/xwdt/xwfb/'
+  miit: 'https://www.miit.gov.cn/xwfb/index.html'
+  hkma: 'https://www.hkma.gov.hk/chi/other-information/rss/rss_press-release.xml'
+  scmp_economy: 'https://www.scmp.com/rss/318421/feed/'
+  scmp_china: 'https://www.scmp.com/rss/4/feed/'
+  scmp_business: 'https://www.scmp.com/rss/92/feed/'
+  scmp_tech: 'https://www.scmp.com/rss/36/feed/'
+  zaobao: 'https://www.zaobao.com.sg/finance/china'
+  paper:
+    - 'https://www.thepaper.cn/channel_25951'
+    - 'https://www.thepaper.cn/list_25434'

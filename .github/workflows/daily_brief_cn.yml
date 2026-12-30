@@ -1,0 +1,172 @@
+name: 每日一手投研早报（A股）
+# The deployed Watchdog ignores this exact preview title, including queued test mail.
+run-name: brief-cn-${{ github.event_name == 'schedule' && vars.ENABLE_SCHEDULED_DELIVERY != 'true' && 'disabled' || github.event_name == 'workflow_dispatch' && (inputs.dry_run || inputs.test_delivery) && 'preview' || inputs.edition_date && 'backup' || 'live' }}
+
+on:
+  schedule:
+    # 01:23 UTC = 北京时间周一至周五 09:23 = 美东周日至周四 20:23 EST / 21:23 EDT
+    - cron: '23 1 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '仅预览，跳过推送和缓存写入'
+        type: boolean
+        default: true
+        required: true
+      test_delivery:
+        description: '仅发送【测试】邮件。请取消 dry_run 并留空 edition_date，不占用正式期次'
+        type: boolean
+        default: false
+        required: false
+      language:
+        description: '输出语言 / Language (blank uses the configured default)'
+        type: choice
+        # A choice cannot be empty. Map this blank option to '' before exporting it.
+        default: ' '
+        required: false
+        options: [' ', Mandarin, English]
+      edition_date:
+        description: '手动运行请留空。Worker 填 YYYY-MM-DD 时启用两小时限制'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: firsttape-cn-${{ github.event_name == 'workflow_dispatch' && (inputs.dry_run || inputs.test_delivery) && github.run_id || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  brief:
+    # Scheduled and Worker-initiated sends both require an explicit repository opt-in.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (vars.ENABLE_SCHEDULED_DELIVERY == 'true' ||
+       (github.event_name == 'workflow_dispatch' && (inputs.dry_run || inputs.edition_date == '')))
+    env:
+      FIRSTTAPE_REPOSITORY: ${{ github.repository }}
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.test_delivery && '【测试】仅发送邮件' || 'brief' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 检查测试邮件参数
+        if: github.event_name == 'workflow_dispatch' && inputs.test_delivery && (inputs.dry_run || inputs.edition_date != '' || github.ref != 'refs/heads/main')
+        run: |
+          echo "::error::测试邮件仅限 main 手动运行，请取消 dry_run 并留空 edition_date。"
+          exit 1
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: 安装依赖并验证
+        run: |
+          python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
+          python -m pytest -q
+          node --test watchdog/*.test.mjs
+      - name: 恢复已推送链接
+        id: seen
+        if: ${{ !inputs.test_delivery }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: state/seen_urls_cn.json
+          key: seen-urls-cn-${{ github.run_id }}
+          restore-keys: |
+            seen-urls-cn-
+      - name: 核对并预留本期投递
+        id: edition
+        if: ${{ !inputs.test_delivery && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        uses: ./.github/actions/edition-guard
+        with:
+          market: cn
+          edition_date: ${{ inputs.edition_date }}
+      - name: 生成早报
+        id: generate
+        if: ${{ !inputs.dry_run && ((github.event_name == 'workflow_dispatch' && inputs.test_delivery) || steps.edition.outputs.send == 'true') }}
+        env:
+          CN_BRIEF_LANGUAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.language != ' ' && inputs.language || vars.CN_BRIEF_LANGUAGE || '' }}
+          BRIEF_EDITION_DATE: ${{ steps.edition.outputs.day }}
+          BRIEF_AUTOMATIC: ${{ github.event_name == 'schedule' || inputs.edition_date != '' }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          BRIEF_TEST_DELIVERY: ${{ github.event_name == 'workflow_dispatch' && inputs.test_delivery == true }}
+          LLM_PROVIDER: ${{ secrets.LLM_PROVIDER || vars.LLM_PROVIDER }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL || vars.LLM_MODEL }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL || vars.LLM_BASE_URL }}
+          DAILY_REASONING_EFFORT: ${{ vars.DAILY_REASONING_EFFORT || 'medium' }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST || vars.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT || vars.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          # 兼容现有 Resend 配置。
+          RESEND_FROM: ${{ secrets.RESEND_FROM }}
+          RESEND_TO: ${{ secrets.RESEND_TO }}
+          TELEGRAM_BOT_TOKEN: ${{ !inputs.test_delivery && secrets.TELEGRAM_BOT_TOKEN || '' }}
+          TELEGRAM_CHAT_ID: ${{ !inputs.test_delivery && secrets.TELEGRAM_CHAT_ID || '' }}
+          DISCORD_WEBHOOK_URL: ${{ !inputs.test_delivery && secrets.DISCORD_WEBHOOK_URL || '' }}
+        run: python -m src.main --config config.cn.yaml
+      - name: 发送超时简讯
+        if: ${{ !inputs.dry_run && !inputs.test_delivery && (steps.edition.outputs.late == 'true' || steps.generate.outputs.expired == 'true') }}
+        uses: ./.github/actions/late-notice
+        with:
+          market: cn
+          day: ${{ steps.edition.outputs.day }}
+        env:
+          CN_BRIEF_LANGUAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.language != ' ' && inputs.language || vars.CN_BRIEF_LANGUAGE || '' }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST || vars.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT || vars.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          RESEND_FROM: ${{ secrets.RESEND_FROM }}
+          RESEND_TO: ${{ secrets.RESEND_TO }}
+      - name: 记录已确认投递
+        if: ${{ !inputs.dry_run && !inputs.test_delivery && steps.edition.outputs.send == 'true' && steps.generate.outputs.delivered == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: delivery-cn-${{ steps.edition.outputs.day }}-sent
+          path: ${{ runner.temp }}/delivery.json
+          retention-days: 14
+          if-no-files-found: error
+      - name: 保存本次已推送链接
+        if: ${{ !cancelled() && !inputs.test_delivery && steps.generate.outcome == 'success' && steps.generate.outputs.delivered == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) && steps.edition.outputs.send == 'true' && steps.seen.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: state/seen_urls_cn.json
+          key: seen-urls-cn-${{ github.run_id }}
+      # A separate step, with no delivery bindings, even when mail is configured.
+      - name: Generate private preview
+        id: preview
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run && !inputs.test_delivery
+        env:
+          CN_BRIEF_LANGUAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.language != ' ' && inputs.language || vars.CN_BRIEF_LANGUAGE || '' }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          LLM_PROVIDER: ${{ secrets.LLM_PROVIDER || vars.LLM_PROVIDER }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL || vars.LLM_MODEL }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL || vars.LLM_BASE_URL }}
+          DAILY_REASONING_EFFORT: ${{ vars.DAILY_REASONING_EFFORT || 'medium' }}
+        run: |
+          args=(--dry-run)
+          if [[ -z "$LLM_API_KEY" ]]; then args+=(--no-llm); fi
+          python -m src.main --config config.cn.yaml "${args[@]}" > /dev/null
+      - name: Archive preview only with permission to redistribute
+        if: vars.PUBLISH_REPORTS == 'true' && inputs.dry_run && steps.preview.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cn-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          path: output/latest_brief_cn.md
+          retention-days: 14
+          if-no-files-found: error

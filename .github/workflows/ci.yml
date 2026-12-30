@@ -1,0 +1,69 @@
+name: CI
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_DOTENV_DISABLED: '1'
+  MPLBACKEND: Agg
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  research:
+    name: Python, Typst and synthetic publications
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Install pinned tools and CJK fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          bash scripts/install_typst.sh
+          python -m pip install --only-binary=:all: --require-hashes -r requirements-weekly.txt
+          python -m pip check
+      - name: Check workflow syntax
+        run: |
+          set -euo pipefail
+          version=1.7.12
+          sha=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+          dir="$(mktemp -d)"
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 --max-time 90 \
+            "https://github.com/rhysd/actionlint/releases/download/v$version/actionlint_${version}_linux_amd64.tar.gz" -o "$dir/lint.tgz"
+          printf '%s  %s\n' "$sha" "$dir/lint.tgz" | sha256sum --check --strict -
+          tar -xzf "$dir/lint.tgz" -C "$dir" actionlint
+          "$dir/actionlint"
+      - name: Run the test suites
+        run: |
+          python -m pytest -q
+          python -m unittest discover -s tests
+      - name: Rebuild the two PDFs, two HTML issues and two thumbnails offline
+        run: python scripts/generate_demo.py
+
+  watchdog:
+    name: Node ${{ matrix.node }} and workerd
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        node: [24, 26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - run: npm ci --prefix watchdog --ignore-scripts --no-audit
+      - run: npm test --prefix watchdog
+      - run: python tests/workerd/run.py

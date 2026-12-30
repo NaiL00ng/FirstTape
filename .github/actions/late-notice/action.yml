@@ -1,0 +1,29 @@
+name: Send one deadline notice
+description: Reserve and confirm email separately from a regular delivery
+inputs:
+  market:
+    description: us or cn
+    required: true
+  day:
+    description: Scheduled market date
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: delivery-${{ inputs.market }}-${{ inputs.day }}-late-attempt
+        path: ${{ runner.temp }}/delivery.json
+        retention-days: 14
+        if-no-files-found: error
+    - shell: bash
+      env:
+        MARKET: ${{ inputs.market }}
+        BRIEF_EDITION_DATE: ${{ inputs.day }}
+      run: python -m src.late_notice
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: delivery-${{ inputs.market }}-${{ inputs.day }}-late-sent
+        path: ${{ runner.temp }}/delivery.json
+        retention-days: 14
+        if-no-files-found: error

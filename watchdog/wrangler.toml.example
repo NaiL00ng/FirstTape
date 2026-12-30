@@ -1,0 +1,21 @@
+name = "firsttape-watchdog"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+# Native fetch must reject redirects for GitHub, Resend and Discord requests.
+compatibility_flags = ["fetch_redirect_error"]
+workers_dev = false
+preview_urls = false
+
+[triggers]
+# 30 minutes after the weekday 12:17/01:23 UTC and Sunday 21:17 UTC schedules.
+# Cloudflare starts at 1 = Sunday, so use weekday names here.
+crons = ["47 12 * * MON-FRI", "53 1 * * MON-FRI", "47 21 * * SUN"]
+
+[vars]
+# Worker bindings, independent of GitHub repository variables.
+# Override at deploy time with --var "GITHUB_REPOSITORY:OWNER/REPO".
+GITHUB_REPOSITORY = "OWNER/REPO"
+ENABLE_SCHEDULED_DELIVERY = "false"
+
+[observability]
+enabled = true

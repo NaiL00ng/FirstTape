@@ -1,0 +1,74 @@
+US_BRIEF_LANGUAGE: 'Mandarin'
+
+rss:
+  exclude_youtube_shorts: true
+  # HTML adapters read dated entries on the publisher's own listing where no feed is advertised.
+  feeds:
+    - {group: government, name: Federal Reserve press releases, kind: rss, priority: 80, url: "https://www.federalreserve.gov/feeds/press_all.xml"}
+    - {group: government, name: U.S. Treasury press releases, kind: treasury, priority: 80, url: "https://home.treasury.gov/news/press-releases"}
+    - {group: government, name: CISA alerts and advisories, kind: rss, priority: 30, url: "https://www.cisa.gov/cybersecurity-advisories/all.xml"}
+    - {group: government, name: EIA Today in Energy, kind: rss, priority: 80, url: "https://www.eia.gov/rss/todayinenergy.xml"}
+    - {group: industry, name: Cloudflare Blog, kind: rss, priority: 60, url: "https://blog.cloudflare.com/rss/"}
+    - {group: industry, name: Anthropic News, kind: anthropic, priority: 60, url: "https://www.anthropic.com/news"}
+    - {group: industry, name: OpenAI News, kind: rss, priority: 60, url: "https://openai.com/news/rss.xml"}
+    - {group: independent, name: Brad Setser (CFR Follow the Money), kind: cfr, priority: 40, url: "https://www.cfr.org/blogs/follow-the-money"}
+    - {group: independent, name: Joseph Wang (YouTube), kind: rss, priority: 40, url: "https://www.youtube.com/feeds/videos.xml?channel_id=UCsJxlgjWIOcuEbOJZ591V3Q"}
+    - {group: independent, name: SpotGamma (YouTube), kind: rss, priority: 40, url: "https://www.youtube.com/feeds/videos.xml?channel_id=UCRa4yF0KVctjFkaKWAKvopg"}
+    - {group: independent, name: SemiAnalysis, kind: rss, priority: 40, url: "https://newsletter.semianalysis.com/feed"}
+
+hn:
+  enabled: true
+  url: "https://hn.algolia.com/api/v1/search_by_date"
+  min_points: 200  # Strictly greater than this value.
+
+lookback_hours: 26
+monday_lookback_hours: 74
+schedule_timezone: "America/New_York"
+retention_days: 14
+timeout_seconds: 12
+user_agent: "FirstTape/1.0"
+
+# HN 须命中白名单。官方和研究者来源按来源优先级及关键词命中数排序。
+keywords:
+  allow: [AI, artificial intelligence, inference, chip, semiconductor, GPU, HBM, CoWoS, TPU,
+          cloud, compute, capex, datacenter, data center, export control, tariff, post-quantum,
+          encryption, FOMC, treasury, liquidity, SOFR, rates, inflation, banking, bank, credit,
+          energy, power grid, grid, nuclear, battery, electricity, oil, gas]
+  exclude: [sponsored post, sponsored by, job opening, giveaway, register for our webinar,
+            Show HN, Ask HN, hiring, podcast]
+
+fred:
+  url: https://api.stlouisfed.org/fred/series/observations
+  series:
+    - {id: SOFR, name: 担保隔夜融资利率, unit: '%', decimals: 2, frequency: 日度}
+    - {id: IORB, name: 准备金余额利率, unit: '%', decimals: 2, frequency: 日度（含周末）}
+    - {id: WTREGEN, name: 美国财政部一般账户（TGA）, unit: 百万美元, display_unit: 十亿美元, scale: 0.001, decimals: 1, frequency: 周度（截至周三的周均值）}
+    - {id: RRPONTSYD, name: 隔夜逆回购（ON RRP）, unit: 十亿美元, decimals: 2, frequency: 日度}
+    - {id: WRESBAL, name: 银行准备金余额, unit: 百万美元, display_unit: 十亿美元, scale: 0.001, decimals: 1, frequency: 周度（截至周三的周均值）}
+    - {id: RPONTSYD, name: 隔夜回购（SRF 监测·国债抵押品）, unit: 十亿美元, decimals: 2, frequency: 日度}
+
+sec:
+  url: https://www.sec.gov/cgi-bin/browse-edgar
+  # Example watchlist — replace with your own issuers and verified identifiers.
+  companies:
+    - {ticker: NVDA, cik: '0001045810'}
+    - {ticker: AVGO, cik: '0001730168'}
+    - {ticker: MSFT, cik: '0000789019'}
+    - {ticker: AMZN, cik: '0001018724'}
+    - {ticker: GOOGL, cik: '0001652044'}
+    - {ticker: META, cik: '0001326801'}
+    - {ticker: CEG, cik: '0001868275'}
+    - {ticker: JPM, cik: '0000019617'}
+  forms: ['8-K', '10-K', '10-Q']
+
+# 广域候选池，编辑层级由市场影响决定。标牌与解析器由来源标识决定。
+broad:
+  bis: 'https://www.federalregister.gov/api/v1/documents.json?conditions%5Bagencies%5D%5B%5D=industry-and-security-bureau&per_page=40&order=newest'
+  wh_facts: 'https://www.whitehouse.gov/fact-sheets/feed/'
+  wh_actions: 'https://www.whitehouse.gov/presidential-actions/feed/'
+  ustr: 'https://ustr.gov/about-us/policy-offices/press-office/press-releases'
+  bbc: 'https://feeds.bbci.co.uk/news/business/rss.xml'
+  bbc_world: 'https://feeds.bbci.co.uk/news/world/rss.xml'
+  ars_space: 'https://arstechnica.com/space/feed/'
+  ars_ai: 'https://arstechnica.com/ai/feed/'
+  hn: 'https://hn.algolia.com/api/v1/search_by_date'

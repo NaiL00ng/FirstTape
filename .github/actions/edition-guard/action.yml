@@ -1,0 +1,36 @@
+name: Reserve a market edition
+description: Check delivery history under the workflow concurrency lock, then persist a pre-send marker
+inputs:
+  market:
+    required: true
+    description: us or cn
+  edition_date:
+    required: false
+    description: Expected market-local date from the watchdog
+outputs:
+  late:
+    description: A missed edition needs a separate deadline notice
+    value: ${{ steps.check.outputs.late }}
+  day:
+    description: Market-local edition date
+    value: ${{ steps.check.outputs.day }}
+  send:
+    description: True for the first sender of this edition
+    value: ${{ steps.check.outputs.send }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        MARKET: ${{ inputs.market }}
+        REQUESTED_DATE: ${{ inputs.edition_date }}
+        GH_TOKEN: ${{ github.token }}
+      run: node watchdog/guard.mjs
+    - if: steps.check.outputs.send == 'true'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: delivery-${{ inputs.market }}-${{ steps.check.outputs.day }}-attempt
+        path: ${{ runner.temp }}/delivery.json
+        retention-days: 14
+        if-no-files-found: error

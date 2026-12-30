@@ -1,0 +1,14 @@
+{
+  "name": "firsttape-watchdog",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Opt-in recovery checks for FirstTape",
+  "type": "module",
+  "scripts": {
+    "test": "node --test watchdog.test.mjs weekly-guard.test.mjs"
+  },
+  "devDependencies": {
+    "workerd": "1.20261217.1",
+    "wrangler": "4.177.0"
+  }
+}
