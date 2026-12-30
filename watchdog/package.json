@@ -8,7 +8,7 @@
     "test": "node --test watchdog.test.mjs weekly-guard.test.mjs"
   },
   "devDependencies": {
-    "workerd": "1.20261217.1",
+    "workerd": "1.20261223.1",
     "wrangler": "4.177.0"
   }
 }
