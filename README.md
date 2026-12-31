@@ -68,7 +68,7 @@ The clocks stay on UTC. New York shifts by an hour at daylight saving time. The 
 | Engineering choice | What it changes |
 | --- | --- |
 | **Deterministic-Probabilistic Hybrid** | [Python](src/weekly/metrics.py) aligns dates and units and calculates spreads, returns and [signals](src/weekly/rules.py). The model edits prose. It cannot set a table value or change a chart. |
-| **Evidence-Grounded Guardrails & Targeted Repair** | [Daily validation](src/summarizer.py) binds stories to source URLs, checks numbers and attributes secondary reporting. The [weekly editor](src/weekly/editorial.py) checks units, quotations and direction, then can repair just the rejected fields. |
+| **Evidence-Grounded Guardrails & Targeted Repair** | [Daily validation](src/summarizer.py) binds stories to source URLs, checks numbers, attributes secondary reporting and [repairs rejected core stories](#when-daily-stories-are-missing). The [weekly editor](src/weekly/editorial.py) checks units, quotations and direction, then can repair just the rejected fields. |
 | **Publication-Grade Typst PDF Engine** | [Typst](templates/weekly_common.typ) reads JSON as data and draws six-point area sparklines. [Matplotlib](src/weekly/charts.py) supplies two vector figures. Closed sessions carry the last close forward on the chart. |
 | **Self-Healing Serverless Watchdog** | An independent [Worker](watchdog/worker.mjs) checks run state and delivery receipts. It can request a missing issue once and uses a per-edition [24-hour Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys) for alerts. |
 
@@ -161,6 +161,18 @@ npx --no-install wrangler deploy --var "GITHUB_REPOSITORY:$env:GITHUB_REPOSITORY
 ```
 
 Use one alert recipient. For Discord-only alerts set `ALERT_WEBHOOK_URL` instead of Resend credentials. Resend has priority. Without an alert provider, failures appear only in Worker logs. Keep the deployment bindings in your ignored local configuration or pass them on **every** deploy. Verify all three triggers against the table above.
+
+### When daily stories are missing
+
+Both daily briefs validate each story separately in English and Mandarin. The editor normalizes spacing and paired bold markers in prose, so comparisons such as `growth > 1%` survive validation. Source URLs must still match exactly.
+
+| What happened | What the brief keeps |
+| --- | --- |
+| One or more core stories failed validation | Valid stories stay in place. Call 1 can make **one extra request** for all rejected stories with a matching source URL. It sends only their source material and validation details. Each replacement must pass the same checks. |
+| Call 1 returned an `items` list, but nothing qualified | Call 2 can still cover broader news if time and sources permit. A failed repair never discards accepted stories. |
+| The initial request failed, timed out, was truncated or returned no usable `items` list | The broad pass is skipped. Look for `reason=core_failure` in the run log. |
+
+In **Actions**, open the daily run and search for `call=Call1` or `call=Call2`. Validation warnings identify the field, item index and reason without printing draft text. Compare `repair_requested`, `repaired` and `dropped` in the Call 1 summary. A `-sent` receipt confirms delivery even when coverage was partial.
 
 ### A missing issue
 

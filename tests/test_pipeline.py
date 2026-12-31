@@ -362,7 +362,7 @@ def test_check_budget_again_before_second_call(monkeypatch, caplog):
     "all_sources_failed", "unsafe_inputs", "invalid_port", "timeout", "truncated", "bad_json", "bad_row",
     "valid_empty", "outside_window",
 ])
-def test_only_verified_quiet_core_allows_wide_news(pipeline, monkeypatch, case):
+def test_reachable_core_with_parseable_items_allows_wide_news(pipeline, monkeypatch, case):
     from src import summarizer
     from tests.test_summarizer import openai_response, response, selection
 
@@ -390,10 +390,104 @@ def test_only_verified_quiet_core_allows_wide_news(pipeline, monkeypatch, case):
     monkeypatch.setattr("requests.post", post)
     assert main.main(["--dry-run"]) == 0
     report = Path("output/latest_brief.md").read_text(encoding="utf-8")
-    quiet = case in {"valid_empty", "outside_window"}
+    quiet = case in {"valid_empty", "outside_window", "bad_row"}
     assert wide.called == quiet and ("今日无重大系统或产业变动。" in report) == quiet
     assert post.call_count == int(case in reply) and "private" not in report
     assert not send.called and not Path("state").exists()
+
+
+@pytest.mark.parametrize("market", ["us", "cn"])
+@pytest.mark.parametrize("language", ["Mandarin", "English"])
+@pytest.mark.parametrize("case", ["partial", "all_invalid", "timeout", "invalid_envelope", "bad_json", "http_error"])
+def test_core_row_isolation_and_envelope_errors(pipeline, monkeypatch, caplog, market, language, case):
+    from src import summarizer
+    from tests.test_daily_english import BASE, FLASH, MATERIAL
+    from tests.test_p2_editor import row, story
+    from tests.test_summarizer import openai_response, response, selection
+
+    args = ["--dry-run"]
+    if market == "cn":
+        args.extend(["--config", str(ROOT / "config.cn.yaml")])
+        monkeypatch.setattr(main.cn_macro, "fetch", lambda *a, **kw: ("FDR007", []))
+        monkeypatch.setattr(main.cn_disclosures, "fetch", lambda *a: ([], []))
+        monkeypatch.setattr(main.cn_official, "fetch", lambda *a: ([], []))
+        monkeypatch.setattr(main.cn_official, "enrich", lambda items, *a: items)
+    monkeypatch.setenv(f"{market.upper()}_BRIEF_LANGUAGE", language)
+    monkeypatch.setattr(main, "summarize", summarizer.summarize)
+    monkeypatch.setattr(main.fred, "fetch", lambda *a, **kw: ("SOFR", []))
+    _, send = pipeline
+    en = language == "English"
+    good = (BASE | {"facts": "The Fed announced a policy change."} if en else selection()) | {
+        "url": "https://example.org/policy"}
+    bad = good | {"url": "https://example.org/other", "title": "private\ntext"}
+    offer = Item("miit", "Sensor trial", FLASH["url"], main.datetime.now(), MATERIAL) if en else story(0, "miit")
+    wide = Mock(return_value=main.broad.Pool([offer], 8, 8))
+    monkeypatch.setattr(main.broad, "fetch", wide)
+    proceed = case in {"partial", "all_invalid"}
+    if proceed:
+        replies = [openai_response([bad, good] if case == "partial" else [bad]),
+                   openai_response([bad]), openai_response([FLASH if en else row()])]
+    else:
+        replies = [{"timeout": main.requests.Timeout("private"),
+                    "invalid_envelope": response({"choices": [{"finish_reason": "stop",
+                                                               "message": {"content": '{"items":{}}'}}]}),
+                    "bad_json": response({"choices": [{"finish_reason": "stop", "message": {"content": "{"}}]}),
+                    "http_error": response({"message": "private"}, 503)}[case]]
+    post = Mock(side_effect=replies)
+    monkeypatch.setattr("requests.post", post)
+    assert main.main(args) == 0
+    filename = "latest_brief_cn.md" if market == "cn" else "latest_brief.md"
+    report = (Path("output") / filename).read_text("utf-8")
+    if proceed:
+        supplement = main.daily_en.CN_SYSTEM if en else summarizer._CN_SYSTEM
+        for request in post.call_args_list[:2]:
+            system = request.kwargs["json"]["messages"][0]["content"]
+            assert (supplement in system) == (market == "cn")
+    assert wide.called == proceed and post.call_count == (3 if proceed else 1)
+    assert (offer.url in report) == proceed
+    assert (good["url"] in report) == (case == "partial")
+    assert ("reason=core_failure" in caplog.text) == (not proceed)
+    assert "private" not in report + caplog.text
+    assert not send.called and not Path("state").exists()
+
+
+@pytest.mark.parametrize("language", ["Mandarin", "English"])
+@pytest.mark.parametrize("exact_link", [True, False])
+def test_repair_binds_exact_link_but_checkpoints_only_public_identifiers(
+        pipeline, monkeypatch, caplog, language, exact_link):
+    from src import summarizer
+    from tests.test_daily_english import BASE, CORE
+    from tests.test_summarizer import openai_response
+
+    _, send = pipeline  # Temporary directory and a fake delivery transport.
+    monkeypatch.setenv("US_BRIEF_LANGUAGE", language)
+    monkeypatch.setattr(main, "summarize", summarizer.summarize)
+    monkeypatch.setattr(main.fred, "fetch", lambda *a, **kw: ("SOFR", []))
+    canonical = "https://example.org/release?id=42"
+    original = canonical + "&utm_source=fixture-only&ref=sample"
+    item = Item(CORE.source, CORE.title, original, main.datetime.now(), CORE.summary)
+    monkeypatch.setattr(main.rss, "fetch", lambda *a: ([item], []))
+    repaired = BASE | {"url": original}
+    if language == "Mandarin":
+        repaired.update(title="国家统计局修订国内生产总值", facts=CORE.summary,
+                        entity="国家统计局", event="国内生产总值修订", category="宏观与产业",
+                        impact="修订可能改变杠杆率的计算基数。")
+    invalid = repaired | {"impact": "draft-only\nline"}
+    reply = repaired if exact_link else repaired | {"url": canonical}
+    post = Mock(side_effect=[openai_response([invalid]), openai_response([reply])])
+    monkeypatch.setattr("requests.post", post)
+    caplog.set_level("INFO", logger="src.summarizer")
+
+    assert main.main([]) == 0
+    assert post.call_count == 2 and send.call_count == 1
+    report = send.call_args.args[0]
+    assert (original in report) == exact_link
+    assert (repaired["title"] in report) == exact_link
+    seen = Path("state/seen_urls.json").read_text(encoding="utf-8")
+    assert set(json.loads(seen)) == ({canonical} if exact_link else set())
+    assert "fixture-only" not in seen + caplog.text
+    assert "draft-only" not in report + caplog.text
+    assert ("reason=bad_url" in caplog.text) == (not exact_link)
 
 
 @pytest.fixture

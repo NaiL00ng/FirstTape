@@ -68,7 +68,7 @@ python scripts/generate_demo.py
 | 机制 | 实现与用途 |
 | --- | --- |
 | **确定性计算与生成式编辑分离** | [Python](src/weekly/metrics.py) 负责观测日对齐、单位换算、利差、收益率和[信号评级](src/weekly/rules.py)。模型只能编辑文字，无权修改表值和图形。 |
-| **证据约束与定向修复** | [日报校验器](src/summarizer.py) 绑定单条原文，核对数字并为广域媒体补齐归因。[周报编辑器](src/weekly/editorial.py) 检查摘引、单位和行情方向，局部错误可单独修复。 |
+| **证据约束与定向修复** | [日报校验器](src/summarizer.py) 逐条绑定原文、核对数字、补齐广域媒体归因，并[定向修复未通过校验的核心稿](#日报缺少新闻时怎么查)。[周报编辑器](src/weekly/editorial.py) 检查摘引、单位和行情方向，局部错误可单独修复。 |
 | **出版级 Typst 排版** | [模板](templates/weekly_common.typ) 直接读取 JSON，绘制六点矢量面积图。休市日沿用前一收盘价。[Matplotlib](src/weekly/charts.py) 输出两幅 SVG 分析图。 |
 | **独立巡检与漏跑恢复** | [Cloudflare Worker](watchdog/worker.mjs) 核对运行状态和投递回执。明确漏跑才提交一次补发请求。Resend 告警按仓库、市场和期次使用 [24 小时幂等键](https://resend.com/docs/dashboard/emails/idempotency-keys)。 |
 
@@ -161,6 +161,18 @@ npx --no-install wrangler deploy --var "GITHUB_REPOSITORY:$env:GITHUB_REPOSITORY
 ```
 
 告警只填一个收件地址。仅使用 Discord 告警时，配置 `ALERT_WEBHOOK_URL` 并省略 Resend 凭据。两者齐备时 Resend 优先。未配置告警时只能查 Worker 日志。将部署变量保存在被忽略的本地配置文件中，或在**每次**部署时传入。最后核对三条触发时间。
+
+### 日报缺少新闻时怎么查
+
+美股和 A 股／港股日报的中英文版本都逐条校验。编辑器会清理正文中的特殊空格和成对加粗标记，保留 `增长率>1%` 这样的金融比较式。原文链接仍须逐字符匹配。
+
+| 遇到的情况 | 处理方式 |
+| --- | --- |
+| 个别核心条目校验失败 | 保留已通过的条目。对能匹配原文链接的失败条目，Call 1 最多追加一次请求，合并发送这些条目的原始素材与错误信息。修复稿逐条复验。 |
+| Call 1 返回了 `items` 数组，但最终没有合格条目 | 时间和信源允许时，Call 2 仍会补充广域新闻。即使修复请求失败，已通过的条目也会保留。 |
+| 首次请求失败、超时、输出截断或无法解析出 `items` 数组 | 跳过广域编辑，日志中可查 `reason=core_failure`。 |
+
+在 **Actions** 打开对应日报的运行日志，搜索 `call=Call1` 或 `call=Call2`。校验告警只记录条目位置、字段和违规原因等信息，不打印草稿正文。Call 1 汇总中的 `repair_requested`、`repaired`、`dropped` 分别表示送修、修复成功和丢弃的条数。即使部分新闻缺失，投递成功仍会生成 `-sent` 回执。
 
 ### 如果没收到报告
 

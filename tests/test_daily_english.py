@@ -71,6 +71,11 @@ def core(row):
         return result[0]
 
 
+def rejected_core(row, source=CORE):
+    with patch("requests.post", side_effect=[openai_response([row]) for _ in range(2)]):
+        assert summarizer.summarize([source], market="cn", **EN) == []
+
+
 def wide(key, changes=None):
     item = Item(key, "Sensor test", URL, STAMP, MATERIAL)
     with patch("requests.post", return_value=openai_response([FLASH | (changes or {})])) as post:
@@ -95,8 +100,7 @@ def test_accept_decimals_and_abbreviations_in_two_sentences():
     {"url": "https://madeup.example/"}, {"facts": "GDP rose 8.0%."},
 ])
 def test_reject_mixed_unsafe_unverified_and_overlong_english(bad):
-    with pytest.raises(summarizer.SummaryError):
-        core(BASE | bad)
+    rejected_core(BASE | bad)
 
 
 @pytest.mark.parametrize("source,credit", [
@@ -204,12 +208,11 @@ def test_cny_normalization_stays_within_one_article():
     release = Item("国家统计局最新发布", "GDP", URL, STAMP, "GDP为1400573亿元，较上次减少1306亿元。")
     for amount in ("140.0573 trillion", "140.0573 billion", "140.06 trillion"):
         row = BASE | {"facts": f"Nominal GDP reached CNY {amount}, down CNY 130.6 billion from the estimate."}
-        with patch("requests.post", return_value=openai_response([row])):
-            if amount == "140.0573 trillion":
+        if amount == "140.0573 trillion":
+            with patch("requests.post", return_value=openai_response([row])):
                 assert summarizer.summarize([release], **EN)[0].facts == row["facts"]
-            else:
-                with pytest.raises(summarizer.SummaryError):
-                    summarizer.summarize([release], **EN)
+        else:
+            rejected_core(row, release)
 
 
 @pytest.mark.parametrize("market", ["us", "cn"])
@@ -245,8 +248,7 @@ def test_l3_minimum_is_story_words_not_credit():
 
 def test_abbreviation_at_sentence_boundary_does_not_hide_a_third_sentence():
     bad = "The firm entered the U.S. It expanded. It then withdrew."
-    with pytest.raises(summarizer.SummaryError):
-        core(BASE | {"facts": bad})
+    rejected_core(BASE | {"facts": bad})
 
 
 @pytest.mark.parametrize("call", ["us", "cn", "wide"])
@@ -273,7 +275,7 @@ def test_english_precision_keeps_percent_unit_and_exact_significant_digits():
     evidence = "实际增长5.0%，年均提高3.0点。"
     summarizer._english_numbers("Growth was 5%. The index gained 3 points.", evidence)
     for incorrect in ("5 points", "3%", "50%", "5.01%", "5.001%", "0.5%", "5.0 pp", "5 percentage points"):
-        with pytest.raises(summarizer.SummaryError, match="Unverified number"):
+        with pytest.raises(summarizer.SummaryError, match="unverified_number"):
             summarizer._english_numbers(incorrect, evidence)
     # Do not normalize the raw numeric tokens used by the Mandarin validator.
     assert summarizer._numbers(evidence) == {"5.0%", "3.0"}

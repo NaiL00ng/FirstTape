@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Both daily briefs now keep valid stories when another story fails validation. One optional repair request covers only rejected items that match an original URL. Each replacement is checked again.
+- A readable core `items` list lets the broad news pass proceed even if no core story survives. Initial provider failures, truncation and unusable responses still stop the broad pass.
+- English and Mandarin editors handle unusual whitespace, paired bold markers and inline financial comparisons. Validation warnings report the field and reason without quoting the draft.
+
 ## v1.0.0 · First public edition
 
 - Publish independent US and China/Hong Kong daily briefs in English or Mandarin. Rank events by systemic risk, fundamental revisions and forward signals.

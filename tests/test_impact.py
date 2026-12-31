@@ -9,7 +9,7 @@ from bs4 import BeautifulSoup
 
 from src.email_render import render_email
 from src.impact import Story, render_stories, select_stories
-from src.summarizer import SummaryError, summarize
+from src.summarizer import summarize
 from src.telegram_render import telegram_chunks
 from tests.test_p2_editor import TEXT, edit, row, story
 from tests.test_summarizer import openai_response, selection, story as core_item
@@ -84,9 +84,8 @@ def test_core_can_emit_l3_without_impact_and_with_fixed_source():
     text, _ = render_stories(stories)
     assert "[官方] SEC" in text and "潜在传导" not in text
     for changes in ({"facts": "只有一句。"}, {"impact": "不应出现。"}, {"facts": TEXT + "多写一句。"}):
-        with patch("requests.post", return_value=openai_response([candidate | changes])):
-            with pytest.raises(SummaryError):
-                summarize([core_item()], **options)
+        with patch("requests.post", side_effect=[openai_response([candidate | changes]) for _ in range(2)]):
+            assert summarize([core_item()], **options) == []
 
 
 def detailed(n=0, tier="L1"):
