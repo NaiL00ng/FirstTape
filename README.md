@@ -64,7 +64,7 @@ The clocks stay on UTC. New York shifts by an hour at daylight saving time. The 
 The core pass reviews up to 40 candidates, including filings from SEC EDGAR, CNINFO and HKEX, plus central bank and regulatory releases. A second pass checks broader news against selected events and requires attribution for secondary reporting. If it fails, readers still get the core brief. Each issue groups up to 15 stories into L1 systemic risks, L2 fundamental changes and L3 watchlist signals. On Mondays the usual 26-hour window expands to 74 hours for core sources and 72 for broad news. URL history expires after 14 days.
 
 <p align="center">
-  <img src="docs/assets/daily-en-demo.png" width="800" alt="Synthetic US daily brief with seven funding indicators, a SOFR − IORB alert and L1 and L2 stories separating facts from market implications">
+  <img src="docs/assets/daily-en-demo.png" width="800" alt="Synthetic US daily brief with a seven-row macro liquidity table, a SOFR − IORB alert and L1 systemic risk, L2 fundamentals and L3 watchlist stories">
 </p>
 
 **Weekly Digest.** FirstTape provides automated broadsheet-grade PDF publishing with a seven-day editorial window and a Sunday 21:00 UTC cutoff. The opening tables cover 13 assets and six funding indicators. The next page pairs a 26-week liquidity panel with weekly returns and three yield curves. News and longer research notes follow. The two demo issues each fit four pages. Live copy can paginate naturally. Weekly URL history is independent and retained for up to 365 days, subject to cache eviction.

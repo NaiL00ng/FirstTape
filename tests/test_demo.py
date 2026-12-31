@@ -72,7 +72,8 @@ def test_static_daily_preview_fits_readme():
     assert preview.is_file() and preview.stat().st_size > 0
     image = pymupdf.Pixmap(str(preview))
     assert 960 <= image.width <= 1100
-    assert 0.8 <= image.height / image.width <= 1.2
+    # Include the L3 watchlist and stop before the scenario notes.
+    assert 1.2 < image.height / image.width < 1.3
 
 
 def test_publications_rebuild_in_empty_workspace(tmp_path, monkeypatch):
