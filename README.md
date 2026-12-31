@@ -13,9 +13,22 @@
 
 FirstTape turns filings, official releases and market observations into two weekday briefs and a Sunday research report. Every quoted number in a table has a Python calculation behind it. Readers can follow a headline back to the evidence behind the story.
 
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <a href="examples/weekly-digest-en-demo.pdf"><img src="docs/assets/weekly-en-p1.png" width="100%" alt="FirstTape synthetic weekly overview with 13 six-point sparklines and six funding indicators"></a><br>
+      <sub><strong>Fig. 1 · Weekly overview</strong> — 13 assets and USD liquidity</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <a href="examples/weekly-digest-en-demo.pdf"><img src="docs/assets/weekly-en-p2.png" width="100%" alt="FirstTape synthetic 26-week liquidity panel, weekly returns and three Treasury curves"></a><br>
+      <sub><strong>Fig. 2 · Weekly charts</strong> — Funding pressure and Treasury yields</sub>
+    </td>
+  </tr>
+</table>
+
 <p align="center">
-  <a href="examples/weekly-digest-en-demo.pdf"><img src="docs/assets/weekly-en-p1.png" width="49%" alt="FirstTape synthetic weekly overview with 13 six-point sparklines and six funding indicators"></a>
-  <a href="examples/weekly-digest-en-demo.pdf"><img src="docs/assets/weekly-en-p2.png" width="49%" alt="FirstTape synthetic 26-week liquidity panel, weekly returns and three Treasury curves"></a>
+  <img src="docs/assets/daily-en-demo.png" width="800" alt="Synthetic US daily brief with a seven-row macro liquidity table, a SOFR − IORB alert and L1 systemic risk, L2 fundamentals and L3 watchlist stories"><br>
+  <sub><strong>Fig. 3 · US daily brief</strong> — A liquidity alert and L1–L3 market news</sub>
 </p>
 
 **Open a synthetic issue** · [English PDF](examples/weekly-digest-en-demo.pdf) · [中文 PDF](examples/weekly-digest-zh-demo.pdf) · [English HTML](examples/daily-brief-en-demo.html) · [中文 HTML](examples/daily-brief-zh-demo.html)
@@ -62,10 +75,6 @@ The clocks stay on UTC. New York shifts by an hour at daylight saving time. The 
 **Daily briefs.** Both weekday editions open with a funding table calculated in Python. The seven US indicators are SOFR, IORB, their spread, the Treasury General Account (TGA), ON RRP, bank reserves and overnight Treasury repo (an SRF proxy). The six China/Hong Kong readings cover FDR007, USD/CNY central parity, the 10-year CGB yield, the PBoC overnight reverse repo rate, FDR007 minus that rate and net overnight reverse repo injections. The English edition converts net injections from `亿元` to `CNY bn` by dividing by 10. L1 and L2 distinguish reported facts from possible market effects, with the source linked in each headline.
 
 The core pass reviews up to 40 candidates, including filings from SEC EDGAR, CNINFO and HKEX, plus central bank and regulatory releases. A second pass checks broader news against selected events and requires attribution for secondary reporting. If it fails, readers still get the core brief. Each issue groups up to 15 stories into L1 systemic risks, L2 fundamental changes and L3 watchlist signals. On Mondays the usual 26-hour window expands to 74 hours for core sources and 72 for broad news. URL history expires after 14 days.
-
-<p align="center">
-  <img src="docs/assets/daily-en-demo.png" width="800" alt="Synthetic US daily brief with a seven-row macro liquidity table, a SOFR − IORB alert and L1 systemic risk, L2 fundamentals and L3 watchlist stories">
-</p>
 
 **Weekly Digest.** FirstTape provides automated broadsheet-grade PDF publishing with a seven-day editorial window and a Sunday 21:00 UTC cutoff. The opening tables cover 13 assets and six funding indicators. The next page pairs a 26-week liquidity panel with weekly returns and three yield curves. News and longer research notes follow. The two demo issues each fit four pages. Live copy can paginate naturally. Weekly URL history is independent and retained for up to 365 days, subject to cache eviction.
 

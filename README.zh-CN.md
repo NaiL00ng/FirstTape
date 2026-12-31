@@ -13,9 +13,22 @@
 
 工作日，它从公司披露、官方公告和市场数据中整理美股与 A 股／港股两份日报。周日，它将跨资产表现、美元流动性、新闻和研究摘记编入一份 PDF。表格里的数字由 Python 计算，正式稿中的标题可直达原始证据。
 
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <a href="examples/weekly-digest-en-demo.pdf"><img src="docs/assets/weekly-en-p1.png" width="100%" alt="合成周报首页，含 13 条六点迷你面积图及 6 个资金面指标"></a><br>
+      <sub><strong>图 1 · 周报首页</strong> — 13 项跨资产指标与美元流动性</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <a href="examples/weekly-digest-en-demo.pdf"><img src="docs/assets/weekly-en-p2.png" width="100%" alt="合成周报第二页，含 26 周流动性、跨资产回报与三条美债曲线"></a><br>
+      <sub><strong>图 2 · 周报图表</strong> — 资金面压力与美债收益率曲线</sub>
+    </td>
+  </tr>
+</table>
+
 <p align="center">
-  <a href="examples/weekly-digest-en-demo.pdf"><img src="docs/assets/weekly-en-p1.png" width="49%" alt="合成周报首页，含 13 条六点迷你面积图及 6 个资金面指标"></a>
-  <a href="examples/weekly-digest-en-demo.pdf"><img src="docs/assets/weekly-en-p2.png" width="49%" alt="合成周报第二页，含 26 周流动性、跨资产回报与三条美债曲线"></a>
+  <img src="docs/assets/daily-en-demo.png" width="800" alt="英文合成美股日报，含七项宏观流动性指标表、SOFR − IORB 利差警戒，以及 L1 系统冲击、L2 基本面与产业修正、L3 前瞻观察各一条新闻"><br>
+  <sub><strong>图 3 · 美股日报</strong> — 流动性警戒与 L1–L3 分级新闻</sub>
 </p>
 
 **打开合成样刊** · [中文周报 PDF](examples/weekly-digest-zh-demo.pdf) · [英文周报 PDF](examples/weekly-digest-en-demo.pdf) · [中文日报 HTML](examples/daily-brief-zh-demo.html) · [英文日报 HTML](examples/daily-brief-en-demo.html)
@@ -62,10 +75,6 @@ python scripts/generate_demo.py
 **日报。** 两份日报都以 Python 计算的资金面表开篇。美股版跟踪 7 项指标，包括 SOFR、IORB、两者利差、美国财政部一般账户（TGA）、隔夜逆回购（ON RRP）、银行准备金和国债隔夜回购量。最后一项用于观察常备回购便利（SRF）的使用情况。A 股／港股版跟踪 6 项境内指标，包括 FDR007、美元兑人民币中间价、10 年期国债收益率、央行隔夜逆回购操作利率、FDR007 与该利率之差，以及隔夜逆回购净投放。净投放在中文版以 `亿元` 列示，英文版自动除以 10，换算为 `CNY bn`。L1、L2 分开呈现已披露的事实和可能的市场影响，点击标题可核对原文。
 
 第一轮审阅最多 40 条核心候选，包括来自 SEC EDGAR、巨潮资讯和港交所披露易的公司公告，以及央行和监管机构发布的消息。第二轮对照已选事件，从广域信源补充遗漏，引用媒体报道时必须注明出处。广域编辑失败时保留核心稿。全刊最多 15 条，按市场影响分为 L1 系统冲击、L2 基本面与产业修正、L3 前瞻观察。平时回看 26 小时，周一核心池扩至 74 小时，广域池扩至 72 小时。链接去重记录保留 14 天。
-
-<p align="center">
-  <img src="docs/assets/daily-en-demo.png" width="800" alt="英文合成美股日报，含七项宏观流动性指标表、SOFR − IORB 利差警戒，以及 L1 系统冲击、L2 基本面与产业修正、L3 前瞻观察各一条新闻">
-</p>
 
 **周报。** 七天资讯窗口于周日 21:00 UTC 截止。自动化大版面 PDF 排版把 13 项跨资产指标、6 项流动性指标集中在首页。第二页并列展示 26 周资金面、跨资产收益和三期美债曲线，随后是分类新闻与深度摘记。中英文样刊各四页，真实稿件可按内容自然分页。周报链接历史独立保存，最长 365 天，实际时长受缓存淘汰影响。
 
