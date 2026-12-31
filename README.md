@@ -20,7 +20,7 @@ FirstTape turns filings, official releases and market observations into two week
 
 **Open a synthetic issue** · [English PDF](examples/weekly-digest-en-demo.pdf) · [中文 PDF](examples/weekly-digest-zh-demo.pdf) · [English HTML](examples/daily-brief-en-demo.html) · [中文 HTML](examples/daily-brief-zh-demo.html)
 
-The sample week is fictional. In it, the two-year yield falls 9 bp while the ten-year rises 2 bp. Look for the resulting 11 bp steepening in the first table, the yield curve and the research notes. Every demo page is marked **SYNTHETIC DEMO**. Sample headlines link to an explanation inside the publication.
+The sample week is fictional. In it, the two-year yield falls 9 bp while the ten-year rises 2 bp. Look for the resulting 11 bp steepening in the first table, the yield curve and the research notes. Every demo page is marked **SYNTHETIC DEMO**. Sample headlines link to an explanation inside the publication. Open the English HTML brief to see SOFR − IORB rise from +4 to +6 bp and trigger the +5 bp alert below the funding table. The L1 and L2 cards carry an `[Official]` label and separate **Facts & Data** from **Implications**, while the L3 research brief credits Orchard Lab.
 
 [Build the demo](#build-the-demo) · [Configuration](#configuration) · [Operations](#operations) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
@@ -59,7 +59,13 @@ The [generator](scripts/generate_demo.py) stages four samples in `examples/` and
 
 The clocks stay on UTC. New York shifts by an hour at daylight saving time. The weekday schedules include exchange holidays. Each market has a separate edition date, concurrency group and deduplication history.
 
-**Daily briefs.** The core editorial pass reads up to 40 candidates. A second pass checks a broader news pool against the selected events. Both use the same L1 systemic, L2 fundamental and L3 watchlist tiers. A broad-source failure leaves the core edition intact. The combined issue holds at most 15 stories. The core window expands from 26 to 74 hours on Mondays, with 72 hours for broad news. URL history expires after 14 days.
+**Daily briefs.** Both weekday editions open with a funding table calculated in Python. The seven US indicators are SOFR, IORB, their spread, the Treasury General Account (TGA), ON RRP, bank reserves and overnight Treasury repo (an SRF proxy). The six China/Hong Kong readings cover FDR007, USD/CNY central parity, the 10-year CGB yield, the PBoC overnight reverse repo rate, FDR007 minus that rate and net overnight reverse repo injections. The English edition converts net injections from `亿元` to `CNY bn` by dividing by 10. L1 and L2 distinguish reported facts from possible market effects, with the source linked in each headline.
+
+The core pass reviews up to 40 candidates, including filings from SEC EDGAR, CNINFO and HKEX, plus central bank and regulatory releases. A second pass checks broader news against selected events and requires attribution for secondary reporting. If it fails, readers still get the core brief. Each issue groups up to 15 stories into L1 systemic risks, L2 fundamental changes and L3 watchlist signals. On Mondays the usual 26-hour window expands to 74 hours for core sources and 72 for broad news. URL history expires after 14 days.
+
+<p align="center">
+  <img src="docs/assets/daily-en-demo.png" width="800" alt="Synthetic US daily brief with seven funding indicators, a SOFR − IORB alert and L1 and L2 stories separating facts from market implications">
+</p>
 
 **Weekly Digest.** FirstTape provides automated broadsheet-grade PDF publishing with a seven-day editorial window and a Sunday 21:00 UTC cutoff. The opening tables cover 13 assets and six funding indicators. The next page pairs a 26-week liquidity panel with weekly returns and three yield curves. News and longer research notes follow. The two demo issues each fit four pages. Live copy can paginate naturally. Weekly URL history is independent and retained for up to 365 days, subject to cache eviction.
 

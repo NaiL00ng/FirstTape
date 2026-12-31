@@ -9,7 +9,7 @@ pymupdf = pytest.importorskip("pymupdf")
 
 from scripts.demo_copy import weekly
 from scripts.demo_data import CLOSE, prices, snapshot
-from scripts.generate_demo import _offline, generate
+from scripts.generate_demo import ROOT, _offline, generate
 from src.language import CJK
 
 
@@ -65,6 +65,14 @@ def test_no_network_in_demo():
         assert data["coverage"] == data["sources"] == {}
         assert all(item["url"].startswith("https://firsttape.invalid/")
                    for group in data["news"] + data["depth"] for item in group["items"])
+
+
+def test_static_daily_preview_fits_readme():
+    preview = ROOT / "docs/assets/daily-en-demo.png"
+    assert preview.is_file() and preview.stat().st_size > 0
+    image = pymupdf.Pixmap(str(preview))
+    assert 960 <= image.width <= 1100
+    assert 0.8 <= image.height / image.width <= 1.2
 
 
 def test_publications_rebuild_in_empty_workspace(tmp_path, monkeypatch):
